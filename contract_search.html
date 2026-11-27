@@ -94,7 +94,8 @@ function filterList() {
     var c = filtered[i];
     var fee = c['保管料（税別）'] ? formatNumber(c['保管料（税別）']) + '円' : '';
     var discount = c['割引額'] ? ' (割引 ' + formatNumber(c['割引額']) + '円)' : '';
-    html += '<div class="contract-card">';
+    var vid = c['車両ID'] || '';
+    html += '<div class="contract-card" onclick="' + (vid ? 'navigateTo(\'vehicle.html\',{vehicleId:\'' + escapeHtml(vid) + '\'})' : '') + '" style="cursor:pointer;">';
     html += '<div class="contract-customer">' + escapeHtml(c['顧客名'] || '') + '</div>';
     html += '<div class="contract-plate">' + escapeHtml(c['ナンバー'] || '') + '  ' + escapeHtml(c['車種'] || '') + '</div>';
     html += '<div class="contract-detail">' + escapeHtml(c['預かり区分'] || '') + 'タイヤ預かり';
