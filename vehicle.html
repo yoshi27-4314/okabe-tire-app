@@ -149,12 +149,17 @@ async function doSearch() {
   for (var ci = 0; ci < custOrder.length; ci++) {
     var cid = custOrder[ci];
     var group = custMap[cid];
-    html += '<div class="card clickable" onclick="loadVehicleList(\'' + escapeHtml(cid) + '\')" style="margin-bottom:8px;">';
-    html += '<div style="font-size:14px;font-weight:700;color:var(--brown);margin-bottom:6px;">' + escapeHtml(group.name) + '</div>';
+    html += '<div style="margin-bottom:8px;">';
+    html += '<div class="card" onclick="loadVehicleList(\'' + escapeHtml(cid) + '\')" style="margin-bottom:4px;cursor:pointer;">';
+    html += '<div style="font-size:14px;font-weight:700;color:var(--brown);">' + escapeHtml(group.name) + ' <span style="font-size:11px;color:var(--text3);font-weight:400;">(' + group.vehicles.length + '台)</span></div>';
+    html += '</div>';
     for (var vi = 0; vi < group.vehicles.length; vi++) {
       var vv = group.vehicles[vi];
       var plate = [vv['地名'], vv['分類番号'], vv['かな'], vv['下4桁']].filter(Boolean).join(' ');
-      html += '<div style="font-size:13px;color:var(--text2);padding:2px 0;">' + escapeHtml(plate || '（ナンバー未登録）') + ' / ' + escapeHtml(vv['車種名'] || '') + '</div>';
+      html += '<div class="card clickable" onclick="event.stopPropagation();currentCustomerId=\'' + escapeHtml(cid) + '\';currentCustomerName=\'' + escapeHtml(group.name) + '\';loadDetail(\'' + escapeHtml(vv['車両ID']) + '\')" style="margin-bottom:4px;padding:10px 14px;">';
+      html += '<div style="font-size:15px;font-weight:700;">' + escapeHtml(plate || '（ナンバー未登録）') + '</div>';
+      html += '<div style="font-size:13px;color:var(--text2);">' + escapeHtml(vv['車種名'] || '') + ' / ' + escapeHtml(vv['メーカー'] || '') + '</div>';
+      html += '</div>';
     }
     html += '</div>';
   }
