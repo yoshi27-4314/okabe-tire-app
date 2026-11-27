@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ja" style="color-scheme:only light;">
+<head>
+<meta charset="UTF-8">
+<meta name="color-scheme" content="light">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>契約検索 - タイヤホテルOKABE DX</title>
+<link rel="stylesheet" href="style.css">
+<script src="api.js"></script>
+<script src="common.js"></script>
+<style>
+.search-box { position: sticky; top: 0; z-index: 10; background: var(--bg); padding: 0 0 12px; }
+.search-input { width: 100%; padding: 14px 16px 14px 42px; font-size: 16px; border: 1.5px solid var(--border); border-radius: 12px; background: var(--white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238C7B6B' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cline x1='16.5' y1='16.5' x2='21' y2='21'/%3E%3C/svg%3E") no-repeat 12px center; background-size: 20px; box-shadow: var(--shadow-sm); }
+.search-input:focus { outline: none; border-color: var(--orange); }
+.search-count { font-size: 12px; color: var(--text3); text-align: right; margin-top: 4px; }
+.contract-card { background: var(--white); border: 1.5px solid var(--border-light); border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; box-shadow: var(--shadow-sm); }
+.contract-customer { font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+.contract-plate { font-size: 14px; font-weight: 600; color: var(--brown); }
+.contract-detail { font-size: 13px; color: var(--text2); margin-top: 4px; line-height: 1.5; }
+.contract-number { font-size: 11px; color: var(--text3); margin-top: 4px; }
+.contract-fee { font-size: 14px; font-weight: 700; color: var(--orange); margin-top: 4px; }
+.loading-area { text-align: center; color: var(--text3); padding: 40px 20px; font-size: 14px; }
+.empty-area { text-align: center; color: var(--text3); padding: 40px 20px; }
+</style>
+</head>
+<body>
+
+<div id="scrList" class="screen active">
+  <div class="header">
+    <button class="home-btn" onclick="goHome()">ホーム</button>
+    <div class="header-title">契約検索</div><button class="reload-btn" onclick="forceReload()">↻</button>
+  </div>
+  <div class="content">
+    <div class="search-box">
+      <input class="search-input" type="text" id="filterInput" placeholder="顧客名・ナンバー・車種で検索" oninput="filterList()">
+      <div class="search-count" id="countLabel"></div>
+    </div>
+    <div id="listArea"><div class="loading-area">読み込み中...</div></div>
+  </div>
+</div>
+
+<script>
+if (!requireLogin()) {}
+
+var allContracts = [];
+
+// ------------------------------------------------------------
+// 有効な契約を全件取得
+// ------------------------------------------------------------
+async function loadContracts() {
+  var r = await callAPI('contract_list', {});
+  if (handleAPIError(r)) return;
+  allContracts = r.data.contracts || [];
+  allContracts.sort(function(a, b) {
+    var na = (a['顧客名'] || '').toLowerCase();
+    var nb = (b['顧客名'] || '').toLowerCase();
+    return na < nb ? -1 : na > nb ? 1 : 0;
+  });
+  filterList();
+}
+
+// ------------------------------------------------------------
+// 検索窓でリアルタイム絞り込み
+// ------------------------------------------------------------
+function filterList() {
+  var keyword = document.getElementById('filterInput').value.trim().toLowerCase();
+  var words = keyword ? keyword.split(/\s+/) : [];
+
+  var filtered = allContracts.filter(function(c) {
+    if (words.length === 0) return true;
+    var text = [
+      c['顧客名'] || '',
+      c['ナンバー'] || '',
+      c['車種'] || '',
+      c['契約番号'] || '',
+      c['預かり区分'] || '',
+      c['料金プラン'] || ''
+    ].join(' ').toLowerCase();
+    for (var i = 0; i < words.length; i++) {
+      if (text.indexOf(words[i]) === -1) return false;
+    }
+    return true;
+  });
+
+  document.getElementById('countLabel').textContent = filtered.length + ' / ' + allContracts.length + '件';
+
+  if (filtered.length === 0) {
+    document.getElementById('listArea').innerHTML = '<div class="empty-area">該当する契約がありません</div>';
+    return;
+  }
+
+  var html = '';
+  for (var i = 0; i < filtered.length; i++) {
+    var c = filtered[i];
+    var fee = c['保管料（税別）'] ? formatNumber(c['保管料（税別）']) + '円' : '';
+    var discount = c['割引額'] ? ' (割引 ' + formatNumber(c['割引額']) + '円)' : '';
+    html += '<div class="contract-card">';
+    html += '<div class="contract-customer">' + escapeHtml(c['顧客名'] || '') + '</div>';
+    html += '<div class="contract-plate">' + escapeHtml(c['ナンバー'] || '') + '  ' + escapeHtml(c['車種'] || '') + '</div>';
+    html += '<div class="contract-detail">' + escapeHtml(c['預かり区分'] || '') + 'タイヤ預かり';
+    if (c['預かり日']) html += '  /  預かり日: ' + escapeHtml(c['預かり日'].slice(0, 10));
+    html += '</div>';
+    if (fee) html += '<div class="contract-fee">' + escapeHtml(fee) + escapeHtml(discount) + '</div>';
+    html += '<div class="contract-number">' + escapeHtml(c['契約番号'] || '') + '</div>';
+    html += '</div>';
+  }
+  document.getElementById('listArea').innerHTML = html;
+}
+
+function formatNumber(n) {
+  return Number(n).toLocaleString();
+}
+
+loadContracts();
+</script>
+</body>
+</html>
