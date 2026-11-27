@@ -315,8 +315,8 @@
       <div class="info-box">グループ内の有効な契約台数が自動でカウントされ、割引が判定されます。</div>
     </div></div>
 
-    <!-- 9. 車両台帳（預かり終了・車両変更） -->
-    <div class="guide-sec"><div class="guide-title" onclick="tgl(this)">9. 車両台帳（預かり終了・車両変更・削除）<span>▼</span></div><div class="guide-body">
+    <!-- 9. 車両台帳（預かり終了・車両変更・顧客変更） -->
+    <div class="guide-sec"><div class="guide-title" onclick="tgl(this)">9. 車両台帳（預かり終了・車両変更・顧客変更・削除）<span>▼</span></div><div class="guide-body">
       <div style="font-size:12px;color:var(--text3);margin-bottom:6px;">ホーム → 「車両台帳」→ 検索 → 車両詳細</div>
 
       <div style="margin-bottom:10px;">
@@ -329,7 +329,7 @@
       </div>
 
       <div style="margin-bottom:10px;">
-        <div style="font-size:13px;font-weight:700;color:var(--brown);margin-bottom:4px;">車両変更</div>
+        <div style="font-size:13px;font-weight:700;color:var(--brown);margin-bottom:4px;">車両変更（タイヤの紐づけ先を変える）</div>
         <div style="font-size:13px;margin-bottom:6px;">お客様が車を乗り換えた場合、タイヤの紐づけ先を新しい車両に変更できます。タイヤの棚番や預かり状態は変わりません。</div>
         <div class="op-box">
           <div class="step-row"><span class="step-num">1</span><span class="step-text">車両詳細画面の預かりタイヤ一覧で「車両変更」ボタンをタップ</span></div>
@@ -338,14 +338,58 @@
         </div>
       </div>
 
+      <div style="margin-bottom:10px;">
+        <div style="font-size:13px;font-weight:700;color:var(--blue);margin-bottom:4px;">顧客変更（車両の持ち主を変える）</div>
+        <div style="font-size:13px;margin-bottom:6px;">車両を別のお客様に移す場合に使います。車両に紐づくタイヤセット・契約・伝票も一緒に移動します。</div>
+        <div class="op-box">
+          <div class="op-label">使う場面</div>
+          <div style="font-size:12px;margin-bottom:6px;">・法人と個人で車両を分ける場合<br>・顧客の統合や整理をする場合</div>
+          <div class="op-label">操作手順</div>
+          <div class="step-row"><span class="step-num">1</span><span class="step-text">車両詳細画面の「この車両の顧客を変更する」ボタンをタップ</span></div>
+          <div class="step-row"><span class="step-num">2</span><span class="step-text">移動先の顧客を名前・電話番号・顧客コードで検索</span></div>
+          <div class="step-row"><span class="step-num">3</span><span class="step-text">候補から番号で選ぶ</span></div>
+          <div class="step-row"><span class="step-num">4</span><span class="step-text">確認画面で内容を確認してOK</span></div>
+        </div>
+        <div class="info-box">移動先の顧客が登録されていない場合は、先に顧客台帳から新規登録してください。</div>
+        <div class="warn-box">顧客変更すると、この車両のタイヤセット・有効な契約・未完了の伝票も一緒に移動します。操作ログに記録されます。</div>
+      </div>
+
       <div>
         <div style="font-size:13px;font-weight:700;color:var(--brown);margin-bottom:4px;">車両削除</div>
         <div style="font-size:13px;">車両詳細画面の一番下「この車両を削除する」から。預かり中のタイヤがある場合、タイヤの車両紐づけが外れますが預かりは継続します。</div>
       </div>
     </div></div>
 
-    <!-- 10. トラブル対応 -->
-    <div class="guide-sec"><div class="guide-title" onclick="tgl(this)">10. トラブル対応<span>▼</span></div><div class="guide-body">
+    <!-- 10. 契約検索 -->
+    <div class="guide-sec"><div class="guide-title" onclick="tgl(this)">10. 契約検索<span>▼</span></div><div class="guide-body">
+      <div style="font-size:12px;color:var(--text3);margin-bottom:6px;">ホーム → 「契約検索」</div>
+      <div style="font-size:13px;margin-bottom:8px;">有効な契約を一覧で確認できます。上部の検索窓に文字を入力すると、リアルタイムで絞り込みされます。</div>
+      <div class="op-box">
+        <div class="op-label">操作手順</div>
+        <div class="step-row"><span class="step-num">1</span><span class="step-text">ホーム画面の「契約検索」をタップ</span></div>
+        <div class="step-row"><span class="step-num">2</span><span class="step-text">全ての有効な契約が一覧で表示されます</span></div>
+        <div class="step-row"><span class="step-num">3</span><span class="step-text">検索窓に顧客名・ナンバー・車種を入力して絞り込み</span></div>
+      </div>
+      <div class="info-box">スペース区切りで複数条件の絞り込みができます（例：「ユニオン プロボックス」）。表示件数は右上に「○ / ○件」と表示されます。</div>
+    </div></div>
+
+    <!-- 11. 1台の車に複数セット預かる場合 -->
+    <div class="guide-sec"><div class="guide-title" onclick="tgl(this)">11. 1台の車に複数セット預かる場合<span>▼</span></div><div class="guide-body">
+      <div style="font-size:13px;margin-bottom:8px;">夏・冬・その他のように、同じ車で複数セット預かるお客様がいる場合の登録方法です。</div>
+      <div class="op-box">
+        <div class="op-label">やり方</div>
+        <div style="font-size:13px;margin-bottom:4px;">車両台帳で、同じナンバーの車を<b>「セットの数だけ」</b>登録します。</div>
+        <div style="font-size:13px;">車種名のうしろにカッコで種別をつけて区別します。</div>
+        <div style="margin-top:6px;font-size:12px;color:var(--text2);">例：アルファードHEV（夏）、アルファードHEV（冬）、アルファードHEV（その他）</div>
+      </div>
+      <div style="font-size:13px;font-weight:700;color:var(--brown);margin-bottom:4px;">作業時</div>
+      <div style="font-size:13px;margin-bottom:6px;">指示書スキャン時にナンバーが同じ車両が複数あると、候補選択画面が出ます。今回の作業対象を選んでタップしてください。</div>
+      <div class="info-box"><b>普通のお客様は今まで通り。</b>1セットだけのお客様は操作が変わりません。候補選択画面も出ません。</div>
+      <div class="info-box"><b>間違えた場合：</b>預かり判定画面の「取り消してホームへ」をタップすれば伝票が取り消されます。もう一度スキャンして選び直してください。</div>
+    </div></div>
+
+    <!-- 12. トラブル対応 -->
+    <div class="guide-sec"><div class="guide-title" onclick="tgl(this)">12. トラブル対応<span>▼</span></div><div class="guide-body">
       <div style="margin-bottom:8px;padding:8px;background:var(--cream);border-radius:6px;">
         <div style="font-size:13px;font-weight:700;color:var(--red);margin-bottom:2px;">ログインできない（ロックされた）</div>
         <div style="font-size:12px;">パスワードを5回間違えるとロックされます。<br><b>解除方法：</b>管理者が設定 →「スタッフ管理」→ ロック中のスタッフを選択 →「ロックを解除する」ボタンで解除できます。</div>
@@ -377,7 +421,7 @@
     </div></div>
 
     <!-- 11. アプリのQRコード -->
-    <div class="guide-sec"><div class="guide-title" onclick="tgl(this)">11. アプリのQRコード<span>▼</span></div><div class="guide-body">
+    <div class="guide-sec"><div class="guide-title" onclick="tgl(this)">13. アプリのQRコード<span>▼</span></div><div class="guide-body">
       <div style="text-align:center;padding:10px 0;">
         <div style="font-size:14px;font-weight:700;color:var(--brown);margin-bottom:12px;">タイヤホテルOKABE DX</div>
         <div id="qrArea"></div>
@@ -387,7 +431,7 @@
     </div></div>
 
     <!-- 12. お問い合わせ -->
-    <div class="guide-sec"><div class="guide-title" onclick="tgl(this)">12. お問い合わせ<span>▼</span></div><div class="guide-body">
+    <div class="guide-sec"><div class="guide-title" onclick="tgl(this)">14. お問い合わせ<span>▼</span></div><div class="guide-body">
       株式会社クリアメンテ 浅野<br>携帯 : 090-3449-1833
     </div></div>
   </div>
