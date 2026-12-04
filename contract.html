@@ -396,7 +396,7 @@ async function loadDetail(contractNumber) {
   // 連絡状況
   html += '<div class="confirm-box"><div style="font-size:14px;font-weight:700;color:var(--brown);margin-bottom:8px;">連絡状況</div>';
   html += '<div class="toggle-group" id="contactStatusGroup" style="flex-wrap:wrap;margin-bottom:10px;">';
-  var statuses = ['未連絡', '連絡済み', '返事待ち', '予約入り', '連絡不能', '督促済'];
+  var statuses = ['未連絡', '連絡済み', '返事待ち', '予約入り', '連絡不能', '督促済', '今季見送り'];
   for (var si = 0; si < statuses.length; si++) {
     var stColor = (statuses[si] === '連絡不能' || statuses[si] === '督促済') ? ';color:var(--red)' : '';
     html += '<span class="toggle-btn" data-value="' + statuses[si] + '" onclick="toggleCheck(this)" style="font-size:12px;padding:8px 12px' + stColor + '">' + statuses[si] + '</span>';
