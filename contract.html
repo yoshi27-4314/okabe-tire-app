@@ -109,6 +109,43 @@
   </div>
 </div>
 
+<!-- 預かり継続で新契約発行 -->
+<div id="scrRenewIssue" class="screen">
+  <div class="header">
+    <button class="home-btn" onclick="goHome()">ホーム</button>
+    <button class="back-btn" onclick="showScr('scrDetail')">< 戻る</button>
+    <div class="header-title">預かり継続 新契約</div><button class="reload-btn" onclick="forceReload()">↻</button>
+  </div>
+  <div class="content">
+    <div class="info-box" style="margin-bottom:12px;">タイヤ交換なし・預かり継続で新しい契約書を発行します。旧契約は自動的に終了します。</div>
+    <div id="renewIssueInfo"></div>
+    <div class="confirm-box">
+      <div style="font-size:13px;font-weight:600;color:var(--brown);margin-bottom:8px;">新契約の内容</div>
+      <div class="form-row"><label class="form-label">預かり区分</label>
+        <select class="form-input" id="riTireType" style="padding:10px 12px;">
+          <option value="冬">冬タイヤ</option>
+          <option value="夏">夏タイヤ</option>
+        </select>
+      </div>
+      <div class="form-row"><label class="form-label">返却予定日</label><input class="form-input" type="date" id="riReturnDate" style="padding:10px 12px;"></div>
+      <div style="display:flex;gap:8px;margin-bottom:12px;">
+        <button class="btn-secondary" style="flex:1;font-size:12px;" onclick="setReturnDate('01-20')">1/20</button>
+        <button class="btn-secondary" style="flex:1;font-size:12px;" onclick="setReturnDate('04-20')">4/20</button>
+      </div>
+      <div class="form-row"><label class="form-label">料金プラン</label>
+        <select class="form-input" id="riPricePlan" style="padding:10px 12px;" onchange="calcRenewIssueFee()"></select>
+      </div>
+      <div class="form-row"><label class="form-label">割引</label>
+        <select class="form-input" id="riDiscount" style="padding:10px 12px;" onchange="calcRenewIssueFee()"></select>
+      </div>
+      <div class="form-row"><label class="form-label">保管料（税別）</label><span id="riFee" style="font-size:16px;font-weight:700;color:var(--orange);">-</span></div>
+      <div class="form-row"><label class="form-label">メモ</label><textarea class="form-input" rows="2" id="riMemo" placeholder="備考" style="resize:vertical;"></textarea></div>
+    </div>
+    <button class="btn-primary" id="renewIssueBtn" onclick="doRenewIssue()">新契約書を発行する</button>
+    <button class="btn-secondary" onclick="showScr('scrDetail')">キャンセル</button>
+  </div>
+</div>
+
 <script>
 if (!requireLogin()) {}
 
@@ -116,6 +153,8 @@ var selectedOrder = null;
 var currentTireType = '';
 var currentContract = null;
 var currentVersion = null;
+var riPricePlans = [];
+var riDiscountRules = [];
 
 function switchTab(tab, el) {
   var tabs = document.querySelectorAll('.tab-item');
@@ -425,6 +464,7 @@ async function loadDetail(contractNumber) {
 
   // アクション
   html += '<div class="confirm-box"><div style="font-size:14px;font-weight:700;color:var(--brown);margin-bottom:8px;">アクション</div>';
+  html += '<button class="btn-secondary" style="color:var(--blue);border-color:var(--blue);margin-bottom:8px;" onclick="showRenewIssueScreen()">預かり継続で新契約書を発行</button>';
   html += '<button class="btn-secondary" style="color:var(--green);border-color:var(--green);" onclick="showRenewScreen()">契約を更新する</button>';
   html += '<button class="btn-danger" id="closeBtn" onclick="closeContract()">契約を終了する</button>';
   html += '</div>';
@@ -493,6 +533,102 @@ async function closeContract() {
   showSuccess('契約を終了しました');
   loadContracts();
   showScr('scrList');
+}
+
+// 預かり継続 新契約発行画面
+async function showRenewIssueScreen() {
+  if (!currentContract) return;
+  var c = currentContract;
+  var html = '<div class="confirm-box"><div style="font-size:14px;font-weight:700;color:var(--brown);margin-bottom:8px;">現在の契約（終了予定）</div>';
+  html += '<div class="confirm-row"><span class="confirm-label">契約番号</span><span class="confirm-value">' + escapeHtml(c['契約番号']) + '</span></div>';
+  html += '<div class="confirm-row"><span class="confirm-label">預かり区分</span><span class="confirm-value">' + escapeHtml(c['預かり区分'] || c['種別'] || '') + '</span></div>';
+  html += '<div class="confirm-row"><span class="confirm-label">保管料</span><span class="confirm-value">¥' + (Number(c['保管料（税別）']) || 0).toLocaleString() + '</span></div></div>';
+  document.getElementById('renewIssueInfo').innerHTML = html;
+
+  // 預かり区分を引き継ぎ
+  var tireType = c['預かり区分'] || c['種別'] || '冬';
+  document.getElementById('riTireType').value = tireType;
+  document.getElementById('riReturnDate').value = '';
+  document.getElementById('riMemo').value = '';
+
+  // 料金プラン・割引を取得
+  var r = await callAPI('admin_masterTop', {});
+  if (!r || !r.ok) { showError('料金データの取得に失敗しました'); return; }
+  riPricePlans = r.data.pricePlans || [];
+  riDiscountRules = r.data.discountRules || [];
+
+  var planHtml = '<option value="">選択してください</option>';
+  for (var i = 0; i < riPricePlans.length; i++) {
+    var p = riPricePlans[i];
+    var sel = (p['プランID'] === c['料金プラン']) ? ' selected' : '';
+    planHtml += '<option value="' + escapeHtml(p['プランID']) + '" data-fee="' + (p['保管料'] || 0) + '"' + sel + '>' + escapeHtml(p['プラン名'] || p['プランID']) + '（¥' + Number(p['保管料'] || 0).toLocaleString() + '）</option>';
+  }
+  document.getElementById('riPricePlan').innerHTML = planHtml;
+
+  var discHtml = '<option value="" data-rate="0">割引なし</option>';
+  for (var j = 0; j < riDiscountRules.length; j++) {
+    var d = riDiscountRules[j];
+    discHtml += '<option value="' + escapeHtml(d['割引ルールID']) + '" data-rate="' + (d['割引率'] || 0) + '">' + escapeHtml(d['ルール名'] || d['割引ルールID']) + '（' + (d['割引率'] || 0) + '%）</option>';
+  }
+  document.getElementById('riDiscount').innerHTML = discHtml;
+
+  calcRenewIssueFee();
+  showScr('scrRenewIssue');
+}
+
+function setReturnDate(mmdd) {
+  var now = new Date(Date.now() + 9*60*60*1000);
+  var year = now.getFullYear();
+  var target = new Date(year + '-' + mmdd);
+  if (target <= now) target = new Date((year + 1) + '-' + mmdd);
+  document.getElementById('riReturnDate').value = target.toISOString().slice(0, 10);
+}
+
+function calcRenewIssueFee() {
+  var planSel = document.getElementById('riPricePlan');
+  var discSel = document.getElementById('riDiscount');
+  var fee = Number(planSel.options[planSel.selectedIndex]?.dataset?.fee || 0);
+  var rate = Number(discSel.options[discSel.selectedIndex]?.dataset?.rate || 0);
+  var discount = Math.floor(fee * rate / 100);
+  var total = fee - discount;
+  var label = '¥' + fee.toLocaleString();
+  if (discount > 0) label += '（割引 -¥' + discount.toLocaleString() + ' = ¥' + total.toLocaleString() + '）';
+  document.getElementById('riFee').textContent = fee > 0 ? label : '-';
+}
+
+async function doRenewIssue() {
+  if (!currentContract) return;
+  var planSel = document.getElementById('riPricePlan');
+  var discSel = document.getElementById('riDiscount');
+  var returnDate = document.getElementById('riReturnDate').value;
+  if (!planSel.value) { showError('料金プランを選択してください'); return; }
+  if (!returnDate) { showError('返却予定日を入力してください'); return; }
+  if (!confirmAction('旧契約（' + currentContract['契約番号'] + '）を終了し、新しい契約書を発行します。よろしいですか？')) return;
+
+  var fee = Number(planSel.options[planSel.selectedIndex]?.dataset?.fee || 0);
+  var rate = Number(discSel.options[discSel.selectedIndex]?.dataset?.rate || 0);
+  var discountAmount = Math.floor(fee * rate / 100);
+
+  document.getElementById('renewIssueBtn').disabled = true;
+  startLoading(document.getElementById('renewIssueBtn'));
+  var r = await callAPI('contract_renewIssue', {
+    contractNumber: currentContract['契約番号'],
+    tireType: document.getElementById('riTireType').value,
+    returnDate: returnDate,
+    pricePlan: planSel.value,
+    fee: fee,
+    discountRule: discSel.value,
+    discountAmount: discountAmount,
+    total: fee - discountAmount,
+    memo: document.getElementById('riMemo').value.trim()
+  });
+  stopLoading(document.getElementById('renewIssueBtn'));
+  document.getElementById('renewIssueBtn').disabled = false;
+  if (handleAPIError(r)) return;
+  showSuccess('新契約 ' + r.data.contractNumber + ' を発行しました');
+  loadContracts();
+  loadDetail(r.data.contractNumber);
+  showScr('scrDetail');
 }
 
 async function doPrintContract(contractNumber, orderNumber) {
