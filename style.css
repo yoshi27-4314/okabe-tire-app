@@ -2,6 +2,9 @@
    タイヤホテルOKABE DX v2 — 共通スタイル
    ============================================================ */
 
+* { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+input, textarea, [contenteditable] { -webkit-user-select: text; user-select: text; }
+
 :root {
   --orange: #2E86C1;
   --orange-dark: #2471A3;
