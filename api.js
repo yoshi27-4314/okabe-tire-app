@@ -9,21 +9,28 @@ function getStaffId() { return localStorage.getItem('staffId') || ''; }
 function getStaffName() { return localStorage.getItem('staffName') || ''; }
 
 var _apiCallCount = 0;
+var _spinnerTimer = null;
 function _showSpinner() {
-  var el = document.getElementById('globalSpinner');
-  if (!el) {
-    el = document.createElement('div');
-    el.id = 'globalSpinner';
-    el.innerHTML = '<div class="sp-circle"></div><div class="sp-text">読み込み中...</div>';
-    document.body.appendChild(el);
-  }
   _apiCallCount++;
-  el.classList.add('show');
+  if (_spinnerTimer) return;
+  _spinnerTimer = setTimeout(function() {
+    if (_apiCallCount > 0) {
+      var el = document.getElementById('globalSpinner');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'globalSpinner';
+        el.innerHTML = '<div class="sp-circle"></div><div class="sp-text">読み込み中...</div>';
+        document.body.appendChild(el);
+      }
+      el.classList.add('show');
+    }
+  }, 300);
 }
 function _hideSpinner() {
   _apiCallCount--;
   if (_apiCallCount <= 0) {
     _apiCallCount = 0;
+    if (_spinnerTimer) { clearTimeout(_spinnerTimer); _spinnerTimer = null; }
     var el = document.getElementById('globalSpinner');
     if (el) el.classList.remove('show');
   }
