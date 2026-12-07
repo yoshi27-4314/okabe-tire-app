@@ -2,7 +2,7 @@
 // api.js — API接続
 // ============================================================
 
-var API_URL = 'https://adlrohlfjtmxfxtptfgi.supabase.co/functions/v1/api';
+var API_URL = 'https://aitiovcgjntqjdxiuxpy.supabase.co/functions/v1/api';
 
 function getSessionId() { return localStorage.getItem('sessionId') || ''; }
 function getStaffId() { return localStorage.getItem('staffId') || ''; }
