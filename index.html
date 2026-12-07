@@ -293,14 +293,6 @@ function showTop() {
   document.getElementById('branchLabel').textContent = localStorage.getItem('branch') || '';
   showScr('scrTop');
   loadSummary();
-  // 主要画面のデータを先読み（裏で実行、画面には影響なし）
-  setTimeout(function() {
-    callAPI('contract_list', {});
-    callAPI('warehouse_top', {});
-    callAPI('overdue_list', {});
-    callAPI('contract_completedList', {});
-    callAPI('reception_list', {});
-  }, 100);
 }
 
 // --- 今日の作業状況 ---
