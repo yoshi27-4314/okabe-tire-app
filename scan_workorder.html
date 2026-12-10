@@ -264,7 +264,10 @@ async function doConfirm() {
 
   startLoading(document.getElementById('confirmBtn'));
 
-  // 顧客コード → ナンバー全桁 → 車台番号 の優先順位で既存データを検索
+  var phone = document.getElementById('fPhone').value.trim();
+  var mobile = document.getElementById('fMobile').value.trim();
+
+  // 顧客コード → 電話 → 氏名 → ナンバー → 車台番号 の優先順位で既存データを検索
   var lookup = await callAPI('workorder_lookup', {
     customerCode: custCode,
     area: document.getElementById('fArea').value.trim(),
@@ -272,6 +275,9 @@ async function doConfirm() {
     kana: document.getElementById('fKana').value.trim(),
     plateNumber: plate,
     vin: document.getElementById('fVin').value.trim(),
+    name: name,
+    phone: phone,
+    mobile: mobile,
   });
   stopLoading(document.getElementById('confirmBtn'));
   if (handleAPIError(lookup)) return;
@@ -279,16 +285,27 @@ async function doConfirm() {
   var customerId = '';
   var vehicleId = '';
 
+  // 顧客候補が返された場合 → 選択ダイアログ
+  if (lookup.data.customerCandidates && lookup.data.customerCandidates.length > 0) {
+    var selectedCust = await showCustomerCandidates(lookup.data.customerCandidates);
+    if (selectedCust === 'CANCEL') return;
+    if (selectedCust !== 'NEW') {
+      customerId = selectedCust;
+    }
+  }
+
   // 顧客の特定
-  if (lookup.data.found && lookup.data.customer) {
+  if (!customerId && lookup.data.found && lookup.data.customer) {
     customerId = lookup.data.customer['顧客ID'];
-  } else {
+  }
+
+  if (!customerId) {
     // 新規顧客を作成
     var newCust = await callAPI('customer_create', {
       name: name,
       furigana: document.getElementById('fFurigana').value.trim(),
-      phone: document.getElementById('fPhone').value.trim(),
-      mobile: document.getElementById('fMobile').value.trim(),
+      phone: phone,
+      mobile: mobile,
       address: document.getElementById('fAddress').value.trim(),
       email: document.getElementById('fEmail').value.trim(),
       customerCode: custCode,
@@ -453,6 +470,47 @@ async function doCancelOrder() {
   registerResult = null;
   showSuccess('取り消しました');
   setTimeout(function() { goHome(); }, 1500);
+}
+
+// 顧客候補選択ダイアログ（電話・氏名フォールバック時）
+function showCustomerCandidates(customers) {
+  return new Promise(function(resolve) {
+    var overlay = document.createElement('div');
+    overlay.className = 'candidate-overlay';
+    var html = '<div class="candidate-dialog">';
+    html += '<div class="candidate-title">この方ではないですか？</div>';
+    html += '<div class="candidate-sub">電話番号・氏名が一致する顧客が ' + customers.length + ' 件あります</div>';
+    for (var i = 0; i < customers.length; i++) {
+      var c = customers[i];
+      var info = escapeHtml(c.code || '') ? '顧客コード: ' + escapeHtml(c.code) : '';
+      if (c.phone) info += (info ? ' / ' : '') + 'TEL: ' + escapeHtml(c.phone);
+      if (c.mobile) info += (info ? ' / ' : '') + '携帯: ' + escapeHtml(c.mobile);
+      html += '<button class="candidate-btn" data-id="' + escapeHtml(c.customerId) + '">';
+      html += '<div class="candidate-plate">' + escapeHtml(c.name || '') + '</div>';
+      if (info) html += '<div class="candidate-model">' + info + '</div>';
+      html += '</button>';
+    }
+    html += '<button class="candidate-btn candidate-new" data-id="NEW">';
+    html += '<div class="candidate-plate">該当なし（新規登録する）</div>';
+    html += '</button>';
+    html += '<button class="candidate-cancel">キャンセル</button>';
+    html += '</div>';
+    overlay.innerHTML = html;
+    document.body.appendChild(overlay);
+
+    overlay.addEventListener('click', function(e) {
+      var btn = e.target.closest('[data-id]');
+      if (btn) {
+        document.body.removeChild(overlay);
+        resolve(btn.getAttribute('data-id'));
+        return;
+      }
+      if (e.target.closest('.candidate-cancel')) {
+        document.body.removeChild(overlay);
+        resolve('CANCEL');
+      }
+    });
+  });
 }
 
 // 車両候補選択ダイアログ
