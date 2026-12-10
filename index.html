@@ -214,6 +214,7 @@
     <div class="nav-item" onclick="navigateTo('permission.html')"><div class="nav-item-icon">&#x1F512;</div><div>権限管理</div></div>
     <div class="nav-item" onclick="navigateTo('export.html')"><div class="nav-item-icon">&#x1F4E5;</div><div>CSV出力</div></div>
     <div class="nav-item" onclick="navigateTo('qa.html')"><div class="nav-item-icon">&#x1F4AC;</div><div>Q&A</div></div>
+    <div class="nav-item" id="adminNavItem" style="display:none;" onclick="navigateTo('admin.html')"><div class="nav-item-icon">&#x1F6E0;&#xFE0F;</div><div>管理ツール</div></div>
   </div>
 </div>
 
@@ -250,6 +251,7 @@ async function doLogin() {
   localStorage.setItem('staffName', r.data.staffName);
   localStorage.setItem('role', r.data.role);
   localStorage.setItem('branch', r.data.branchCode);
+  localStorage.setItem('permissions', JSON.stringify(r.data.permissions || {}));
   showTop();
 }
 
@@ -291,6 +293,15 @@ function showTop() {
   document.getElementById('hRole').textContent = localStorage.getItem('role') || '';
   document.getElementById('roleBadge').textContent = localStorage.getItem('role') || '';
   document.getElementById('branchLabel').textContent = localStorage.getItem('branch') || '';
+
+  // can_admin権限者のみ管理ツールボタンを表示
+  try {
+    var perms = JSON.parse(localStorage.getItem('permissions') || '{}');
+    if (perms.can_admin) {
+      document.getElementById('adminNavItem').style.display = '';
+    }
+  } catch (e) {}
+
   showScr('scrTop');
   loadSummary();
 }

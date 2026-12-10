@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ja" style="color-scheme:only light;">
+<head>
+<meta charset="UTF-8">
+<meta name="color-scheme" content="light">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+<title>管理ツール - タイヤホテルOKABE DX</title>
+<link rel="stylesheet" href="style.css">
+<script src="api.js"></script>
+<script src="common.js"></script>
+<style>
+.dup-group { background: var(--white); border: 1px solid var(--border-light); border-radius: 12px; padding: 14px; margin-bottom: 12px; box-shadow: var(--shadow-sm); }
+.dup-code { font-size: 13px; font-weight: 600; color: var(--brown); margin-bottom: 8px; }
+.dup-item { display: flex; align-items: center; padding: 8px; border-radius: 8px; cursor: pointer; gap: 8px; }
+.dup-item:active { background: var(--cream); }
+.dup-item.selected-target { background: #E8F5E9; border: 2px solid var(--green); }
+.dup-item.selected-source { background: #FFF3E0; border: 2px solid var(--orange); }
+.dup-name { font-size: 14px; font-weight: 600; flex: 1; }
+.dup-detail { font-size: 11px; color: var(--text3); }
+.dup-badge { font-size: 10px; padding: 2px 8px; border-radius: 4px; font-weight: 600; color: var(--white); flex-shrink: 0; }
+.dup-badge.keep { background: var(--green); }
+.dup-badge.merge { background: var(--orange); }
+
+.preview-card { background: var(--white); border: 1px solid var(--border-light); border-radius: 12px; padding: 16px; margin-bottom: 12px; box-shadow: var(--shadow-sm); }
+.preview-title { font-size: 14px; font-weight: 700; color: var(--brown); margin-bottom: 12px; }
+.preview-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border-light); font-size: 13px; }
+.preview-label { color: var(--text2); }
+.preview-count { font-weight: 700; }
+
+.merge-btn { width: 100%; padding: 16px; font-size: 16px; font-weight: 700; color: var(--white); background: var(--red); border: none; border-radius: 10px; cursor: pointer; margin-top: 8px; }
+.merge-btn:active { transform: scale(0.98); opacity: 0.9; }
+.merge-btn:disabled { background: var(--border); cursor: not-allowed; }
+
+.result-card { background: #E8F5E9; border: 2px solid var(--green); border-radius: 12px; padding: 20px; text-align: center; }
+.result-icon { font-size: 48px; margin-bottom: 8px; }
+.result-msg { font-size: 15px; font-weight: 600; color: var(--text); }
+
+.help-text { font-size: 12px; color: var(--text3); padding: 8px 0; line-height: 1.6; }
+.counter-badge { background: var(--orange); color: var(--white); font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 10px; margin-left: 8px; }
+</style>
+</head>
+<body>
+
+<!-- ===== 一覧画面 ===== -->
+<div id="scrList" class="screen active">
+  <div class="header">
+    <button class="home-btn" onclick="goHome()">ホーム</button>
+    <div class="header-title">管理ツール</div>
+    <button class="reload-btn" onclick="forceReload()">&#x21BB;</button>
+  </div>
+  <div class="content" style="padding: 16px;">
+    <div style="font-size: 15px; font-weight: 700; color: var(--brown); margin-bottom: 4px;">
+      重複顧客の統合<span id="groupCount" class="counter-badge"></span>
+    </div>
+    <div class="help-text">同じ顧客コードで登録されている重複を1つに統合します。<br>残す方（緑）と統合する方（オレンジ）を選んでください。</div>
+    <div id="dupList"><div style="text-align:center;color:var(--text3);padding:20px;">読み込み中...</div></div>
+  </div>
+</div>
+
+<!-- ===== プレビュー画面 ===== -->
+<div id="scrPreview" class="screen">
+  <div class="header">
+    <button class="home-btn" onclick="showScr('scrList')">戻る</button>
+    <div class="header-title">統合プレビュー</div>
+    <div></div>
+  </div>
+  <div class="content" style="padding: 16px;">
+    <div class="preview-card">
+      <div class="preview-title">残す顧客（統合先）</div>
+      <div id="previewTarget" style="font-size: 15px; font-weight: 600; padding: 4px 0;"></div>
+    </div>
+    <div class="preview-card">
+      <div class="preview-title" style="color: var(--orange);">無効にする顧客（統合元）</div>
+      <div id="previewSource" style="font-size: 15px; font-weight: 600; padding: 4px 0;"></div>
+    </div>
+    <div class="preview-card">
+      <div class="preview-title">移動されるデータ</div>
+      <div id="previewCounts"></div>
+    </div>
+    <div class="help-text" style="color: var(--red); font-weight: 600;">
+      統合元の車両・タイヤ・契約・伝票がすべて統合先に移動します。<br>
+      統合元は無効化され、検索に表示されなくなります。
+    </div>
+    <button class="merge-btn" id="mergeBtn" onclick="doMerge()">統合する</button>
+  </div>
+</div>
+
+<!-- ===== 完了画面 ===== -->
+<div id="scrResult" class="screen">
+  <div class="header">
+    <button class="home-btn" onclick="goHome()">ホーム</button>
+    <div class="header-title">統合完了</div>
+    <div></div>
+  </div>
+  <div class="content" style="padding: 16px;">
+    <div class="result-card">
+      <div class="result-icon">&#x2705;</div>
+      <div class="result-msg" id="resultMsg"></div>
+    </div>
+    <button class="btn-primary" style="width:100%;margin-top:16px;padding:14px;font-size:15px;" onclick="loadDuplicates()">次の重複を統合する</button>
+  </div>
+</div>
+
+<script>
+if (!requireLogin()) throw 'login required';
+
+var _selectedSource = null;
+var _selectedTarget = null;
+var _groups = [];
+
+// --- 重複顧客一覧を読み込む ---
+async function loadDuplicates() {
+  showScr('scrList');
+  document.getElementById('dupList').innerHTML = '<div style="text-align:center;color:var(--text3);padding:20px;">読み込み中...</div>';
+  var r = await callAPI('admin_duplicateCustomers', {});
+  if (handleAPIError(r)) return;
+
+  _groups = r.data.duplicates || [];
+  document.getElementById('groupCount').textContent = _groups.length + '組';
+
+  if (_groups.length === 0) {
+    document.getElementById('dupList').innerHTML = '<div style="text-align:center;color:var(--green);padding:40px;font-weight:600;">重複顧客はありません</div>';
+    return;
+  }
+
+  var html = '';
+  for (var i = 0; i < _groups.length; i++) {
+    var g = _groups[i];
+    html += '<div class="dup-group" data-index="' + i + '">';
+    html += '<div class="dup-code">顧客コード: ' + escapeHtml(g.code) + '（' + g.customers.length + '件）</div>';
+    for (var j = 0; j < g.customers.length; j++) {
+      var c = g.customers[j];
+      var regDate = formatDate(c['登録日時']);
+      html += '<div class="dup-item" onclick="selectCustomer(' + i + ',' + j + ',this)">';
+      html += '<div><div class="dup-name">' + escapeHtml(c['氏名']) + '</div>';
+      html += '<div class="dup-detail">' + escapeHtml(c['電話'] || c['携帯'] || '') + ' / 登録: ' + regDate + '</div>';
+      html += '<div class="dup-detail" style="font-size:10px;color:var(--text3);">' + escapeHtml(c['顧客ID']).substring(0, 8) + '...</div></div>';
+      html += '</div>';
+    }
+    html += '<div style="text-align:right;padding-top:8px;"><button class="btn-sm" style="font-size:12px;padding:6px 16px;" onclick="preparePreview(' + i + ')" id="previewBtn' + i + '" disabled>選択してプレビュー</button></div>';
+    html += '</div>';
+  }
+  document.getElementById('dupList').innerHTML = html;
+}
+
+// --- グループ内の顧客を選択（1回目=残す、2回目=統合元） ---
+var _selections = {};
+function selectCustomer(groupIdx, custIdx, el) {
+  var key = groupIdx;
+  if (!_selections[key]) _selections[key] = { target: null, source: null };
+  var sel = _selections[key];
+
+  // 既に選択済みの場合は解除
+  var custId = _groups[groupIdx].customers[custIdx]['顧客ID'];
+  if (sel.target === custIdx) {
+    sel.target = null;
+    el.classList.remove('selected-target');
+    el.querySelector('.dup-badge') && el.querySelector('.dup-badge').remove();
+  } else if (sel.source === custIdx) {
+    sel.source = null;
+    el.classList.remove('selected-source');
+    el.querySelector('.dup-badge') && el.querySelector('.dup-badge').remove();
+  } else if (sel.target === null) {
+    sel.target = custIdx;
+    el.classList.add('selected-target');
+    var badge = document.createElement('span');
+    badge.className = 'dup-badge keep';
+    badge.textContent = '残す';
+    el.appendChild(badge);
+  } else if (sel.source === null) {
+    sel.source = custIdx;
+    el.classList.add('selected-source');
+    var badge2 = document.createElement('span');
+    badge2.className = 'dup-badge merge';
+    badge2.textContent = '統合';
+    el.appendChild(badge2);
+  }
+
+  // プレビューボタンの有効/無効
+  var btn = document.getElementById('previewBtn' + groupIdx);
+  if (btn) btn.disabled = !(sel.target !== null && sel.source !== null);
+}
+
+// --- プレビュー取得 ---
+async function preparePreview(groupIdx) {
+  var sel = _selections[groupIdx];
+  if (sel.target === null || sel.source === null) return;
+
+  var g = _groups[groupIdx];
+  _selectedTarget = g.customers[sel.target];
+  _selectedSource = g.customers[sel.source];
+
+  var btn = document.getElementById('previewBtn' + groupIdx);
+  startLoading(btn);
+  var r = await callAPI('admin_mergePreview', {
+    sourceCustomerId: _selectedSource['顧客ID'],
+    targetCustomerId: _selectedTarget['顧客ID'],
+  });
+  stopLoading(btn);
+  if (handleAPIError(r)) return;
+
+  var d = r.data;
+  document.getElementById('previewTarget').innerHTML =
+    escapeHtml(d.target.name) + '<div class="dup-detail">コード: ' + escapeHtml(d.target.code) + ' / ID: ' + escapeHtml(d.target.id).substring(0, 8) + '...</div>';
+  document.getElementById('previewSource').innerHTML =
+    escapeHtml(d.source.name) + '<div class="dup-detail">コード: ' + escapeHtml(d.source.code) + ' / ID: ' + escapeHtml(d.source.id).substring(0, 8) + '...</div>';
+
+  var countsHtml = '';
+  countsHtml += makePreviewRow('車両', d.counts.vehicles);
+  countsHtml += makePreviewRow('タイヤセット', d.counts.tireSets);
+  countsHtml += makePreviewRow('契約', d.counts.contracts);
+  countsHtml += makePreviewRow('作業伝票', d.counts.workOrders);
+  countsHtml += makePreviewRow('車両所有履歴', d.counts.vehicleOwnerships);
+  document.getElementById('previewCounts').innerHTML = countsHtml;
+
+  document.getElementById('mergeBtn').disabled = false;
+  showScr('scrPreview');
+}
+
+function makePreviewRow(label, count) {
+  return '<div class="preview-row"><span class="preview-label">' + label + '</span><span class="preview-count">' + count + '件</span></div>';
+}
+
+// --- 統合実行 ---
+async function doMerge() {
+  if (!confirmAction(
+    '本当に統合しますか？\n\n' +
+    '【残す】' + _selectedTarget['氏名'] + '\n' +
+    '【無効にする】' + _selectedSource['氏名'] + '\n\n' +
+    'この操作は取り消せません。'
+  )) return;
+
+  var btn = document.getElementById('mergeBtn');
+  startLoading(btn);
+  var r = await callAPI('admin_mergeCustomer', {
+    sourceCustomerId: _selectedSource['顧客ID'],
+    targetCustomerId: _selectedTarget['顧客ID'],
+  });
+  stopLoading(btn);
+  if (handleAPIError(r)) return;
+
+  document.getElementById('resultMsg').textContent = r.data.message;
+  _selections = {};
+  showScr('scrResult');
+}
+
+// --- 起動 ---
+loadDuplicates();
+</script>
+</body>
+</html>
