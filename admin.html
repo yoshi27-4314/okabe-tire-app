@@ -131,11 +131,15 @@ async function loadDuplicates() {
     for (var j = 0; j < g.customers.length; j++) {
       var c = g.customers[j];
       var regDate = formatDate(c['登録日時']);
+      var vehList = (c.vehicles || []).map(function(v) { return escapeHtml(v.name || '?') + ' ' + escapeHtml(v.plate || ''); }).join(', ') || 'なし';
+      var tireCount = c.tireSetCount || 0;
+      var contCount = c.contractCount || 0;
       html += '<div class="dup-item" onclick="selectCustomer(' + i + ',' + j + ',this)">';
-      html += '<div><div class="dup-name">' + escapeHtml(c['氏名']) + '</div>';
+      html += '<div style="flex:1;"><div class="dup-name">' + escapeHtml(c['氏名']) + '</div>';
       html += '<div class="dup-detail">' + escapeHtml(c['電話'] || c['携帯'] || '') + ' / 登録: ' + regDate + '</div>';
-      html += '<div class="dup-detail" style="font-size:10px;color:var(--text3);">' + escapeHtml(c['顧客ID']).substring(0, 8) + '...</div></div>';
-      html += '</div>';
+      html += '<div class="dup-detail" style="margin-top:4px;">車両: ' + vehList + '</div>';
+      html += '<div class="dup-detail">タイヤ: ' + tireCount + 'セット / 契約: ' + contCount + '件</div>';
+      html += '</div></div>';
     }
     html += '<div style="text-align:right;padding-top:8px;"><button class="btn-sm" style="font-size:12px;padding:6px 16px;" onclick="preparePreview(' + i + ')" id="previewBtn' + i + '" disabled>選択してプレビュー</button></div>';
     html += '</div>';
