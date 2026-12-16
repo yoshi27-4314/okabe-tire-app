@@ -212,7 +212,7 @@ async function doCreateVehicle() {
   var plateNum = document.getElementById('newPlateNum').value.trim();
   if (!plateNum) { showError('ナンバー下4桁を入力してください'); return; }
   startLoading(document.getElementById('newVehSaveBtn'));
-  var r = await callAPI('vehicle_create', {
+  var vehParams = {
     customerId: currentCustomerId,
     area: document.getElementById('newArea').value.trim(),
     classNo: document.getElementById('newClassNo').value.trim(),
@@ -222,7 +222,17 @@ async function doCreateVehicle() {
     model: document.getElementById('newModel').value.trim(),
     wheelCount: document.getElementById('newWheelCount').value,
     vin: document.getElementById('newVin').value.trim(),
-  });
+  };
+  var r = await callAPI('vehicle_create', vehParams);
+  if (!r.ok && r.code === 'POSSIBLE_DUPLICATE') {
+    stopLoading(document.getElementById('newVehSaveBtn'));
+    var ex = r.data.existing[0];
+    if (confirm('同じナンバー下4桁の車両が既にあります：\n' + ex.plate + ' / ' + ex.model + '\n\n別の車両として登録しますか？')) {
+      startLoading(document.getElementById('newVehSaveBtn'));
+      vehParams.force = true;
+      r = await callAPI('vehicle_create', vehParams);
+    } else { return; }
+  }
   stopLoading(document.getElementById('newVehSaveBtn'));
   if (handleAPIError(r)) return;
   showSuccess('車両を登録しました');

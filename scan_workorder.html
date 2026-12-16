@@ -323,7 +323,7 @@ async function doConfirm() {
     var selected = await showVehicleCandidates(lookup.data.candidates);
     if (selected === 'NEW') {
       // 該当なし → 新規車両を作成
-      var newVeh2 = await callAPI('vehicle_create', {
+      var vehParams2 = {
         customerId: customerId,
         area: document.getElementById('fArea').value.trim(),
         classNo: document.getElementById('fClassNo').value.trim(),
@@ -332,7 +332,15 @@ async function doConfirm() {
         maker: document.getElementById('fMaker').value.trim(),
         model: document.getElementById('fModel').value.trim(),
         vin: document.getElementById('fVin').value.trim(),
-      });
+      };
+      var newVeh2 = await callAPI('vehicle_create', vehParams2);
+      if (!newVeh2.ok && newVeh2.code === 'POSSIBLE_DUPLICATE') {
+        var ex = newVeh2.data.existing[0];
+        if (confirm('同じナンバー下4桁の車両が既にあります：\n' + ex.plate + ' / ' + ex.model + '\n\n別の車両として登録しますか？')) {
+          vehParams2.force = true;
+          newVeh2 = await callAPI('vehicle_create', vehParams2);
+        } else { return; }
+      }
       if (handleAPIError(newVeh2)) return;
       vehicleId = newVeh2.data.vehicleId;
     } else if (selected) {
@@ -343,7 +351,7 @@ async function doConfirm() {
     }
   } else {
     // 新規車両を作成
-    var newVeh = await callAPI('vehicle_create', {
+    var vehParams = {
       customerId: customerId,
       area: document.getElementById('fArea').value.trim(),
       classNo: document.getElementById('fClassNo').value.trim(),
@@ -352,7 +360,15 @@ async function doConfirm() {
       maker: document.getElementById('fMaker').value.trim(),
       model: document.getElementById('fModel').value.trim(),
       vin: document.getElementById('fVin').value.trim(),
-    });
+    };
+    var newVeh = await callAPI('vehicle_create', vehParams);
+    if (!newVeh.ok && newVeh.code === 'POSSIBLE_DUPLICATE') {
+      var ex = newVeh.data.existing[0];
+      if (confirm('同じナンバー下4桁の車両が既にあります：\n' + ex.plate + ' / ' + ex.model + '\n\n別の車両として登録しますか？')) {
+        vehParams.force = true;
+        newVeh = await callAPI('vehicle_create', vehParams);
+      } else { return; }
+    }
     if (handleAPIError(newVeh)) return;
     vehicleId = newVeh.data.vehicleId;
   }
