@@ -212,8 +212,8 @@ function openEdit(type, id) {
     if (!isNew && s && s['ロック'] === 'はい') {
       h += '<div class="lock-alert" id="lockAlert">';
       h += '<div class="lock-alert-title">このアカウントはロックされています</div>';
-      h += '<div class="lock-alert-text">パスワードを5回間違えたため、ログインがロックされています。<br>解除するとログイン失敗回数がリセットされ、再びログインできるようになります。</div>';
-      h += '<button class="lock-alert-btn" onclick="doUnlockAccount()">ロックを解除する</button>';
+      h += '<div class="lock-alert-text">パスワードを5回間違えたため、ログインがロックされています。<br>解除するとパスワードもリセットされます。仮パスワードを本人に伝えてください。</div>';
+      h += '<button class="lock-alert-btn" onclick="doUnlockAccount()">ロック解除＋パスワードリセット</button>';
       h += '</div>';
     }
     h += '<div class="card">';
@@ -347,13 +347,14 @@ async function doResetPw() {
 async function doUnlockAccount() {
   var staff = allStaff.find(function(x){ return x['スタッフID'] === editId; });
   var name = staff ? staff['氏名'] : editId;
-  if (!confirmAction(name + 'さんのロックを解除しますか？\nログイン失敗回数がリセットされます。')) return;
+  if (!confirmAction(name + 'さんのロックを解除しますか？\nパスワードもリセットされます。')) return;
   var r = await callAPI('admin_unlockAccount', { targetStaffId: editId });
   if (handleAPIError(r)) return;
+  var tempPw = r.data && r.data.tempPassword ? r.data.tempPassword : '（数字4桁）';
   var el = document.getElementById('lockAlert');
   if (el) {
     el.className = 'lock-resolved';
-    el.innerHTML = '<div class="lock-resolved-title">ロックを解除しました</div><div class="lock-resolved-text">' + escapeHtml(name) + 'さんのログインが再び可能になりました。<br>保存ボタンを押す必要はありません。このまま戻れます。</div>';
+    el.innerHTML = '<div class="lock-resolved-title">ロック解除＋パスワードリセット完了</div><div class="lock-resolved-text">' + escapeHtml(name) + 'さんに仮パスワード <strong>' + escapeHtml(tempPw) + '</strong> を伝えてください。<br>次回ログイン時にパスワード変更画面が表示されます。</div>';
   }
   await loadStaff();
 }
