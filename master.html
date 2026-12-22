@@ -45,6 +45,7 @@
       <div class="master-item" style="cursor:pointer;" onclick="openSetting('tabWarehouse')"><div><div class="master-name">倉庫</div><div class="master-sub">倉庫の追加・編集</div></div><span style="color:var(--text3);font-size:18px;">›</span></div>
       <div class="master-item" style="cursor:pointer;" onclick="openSetting('tabRack')"><div><div class="master-name">棚番</div><div class="master-sub">棚番の一覧・追加</div></div><span style="color:var(--text3);font-size:18px;">›</span></div>
       <div class="master-item" style="cursor:pointer;" onclick="openSetting('tabAssist')"><div><div class="master-name">入力補助</div><div class="master-sub">メーカー・サイズ・車名の候補リスト</div></div><span style="color:var(--text3);font-size:18px;">›</span></div>
+      <div class="master-item" style="cursor:pointer;display:none;" id="dupMenuItem" onclick="navigateTo('duplicate.html')"><div><div class="master-name">重複顧客</div><div class="master-sub">同じ顧客コードの重複を比較・統合</div></div><span style="color:var(--text3);font-size:18px;">›</span></div>
     </div>
   </div>
 </div>
@@ -78,6 +79,14 @@
 
 <script>
 if (!requireLogin()) {}
+// 重複顧客ボタン: can_admin または 部門=受付
+try {
+  var perms = JSON.parse(localStorage.getItem('permissions') || '{}');
+  var dept = localStorage.getItem('department') || '';
+  if (perms.can_admin || dept === '受付') {
+    document.getElementById('dupMenuItem').style.display = '';
+  }
+} catch(e) {}
 var masterData = {};
 var allStaff = [];
 var allRacks = [];

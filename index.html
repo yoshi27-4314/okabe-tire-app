@@ -250,6 +250,7 @@ async function doLogin() {
   localStorage.setItem('staffId', r.data.staffId);
   localStorage.setItem('staffName', r.data.staffName);
   localStorage.setItem('role', r.data.role);
+  localStorage.setItem('department', r.data.department || '');
   localStorage.setItem('branch', r.data.branchCode);
   localStorage.setItem('permissions', JSON.stringify(r.data.permissions || {}));
   showTop();

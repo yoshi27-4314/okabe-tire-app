@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ja" style="color-scheme:only light;">
+<head>
+<meta charset="UTF-8">
+<meta name="color-scheme" content="light">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+<title>重複顧客 - タイヤホテルOKABE DX</title>
+<link rel="stylesheet" href="style.css">
+<script src="api.js"></script>
+<script src="common.js"></script>
+<style>
+.dup-group { background: var(--white); border: 1px solid var(--border-light); border-radius: 12px; padding: 14px; margin-bottom: 12px; box-shadow: var(--shadow-sm); cursor: pointer; }
+.dup-group:active { transform: scale(0.99); }
+.dup-code { font-size: 13px; font-weight: 600; color: var(--brown); margin-bottom: 4px; }
+.dup-names { font-size: 14px; color: var(--text); }
+.dup-count { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+.cmp-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.cmp-table th { background: var(--cream); padding: 8px 6px; text-align: left; font-weight: 600; color: var(--brown); font-size: 11px; border-bottom: 1px solid var(--border); }
+.cmp-table td { padding: 8px 6px; border-bottom: 1px solid var(--border-light); vertical-align: top; word-break: break-all; }
+.cmp-table .cmp-label { width: 25%; font-weight: 600; color: var(--text2); font-size: 12px; background: var(--cream); }
+.cmp-table .cmp-diff { background: #FFF8E1; }
+.cmp-table .cmp-same { color: var(--text3); }
+
+.cmp-section { font-size: 13px; font-weight: 700; color: var(--brown); margin: 16px 0 8px; padding-bottom: 4px; border-bottom: 2px solid var(--brown); }
+
+.cmp-select-btn { width: 100%; padding: 14px; font-size: 15px; font-weight: 700; border: 2px solid var(--border); border-radius: 10px; cursor: pointer; margin-bottom: 8px; background: var(--white); color: var(--text); }
+.cmp-select-btn:active { transform: scale(0.98); }
+.cmp-select-btn.selected { border-color: var(--green); background: #E8F5E9; color: var(--green); }
+
+.merge-btn { width: 100%; padding: 16px; font-size: 16px; font-weight: 700; color: var(--white); background: var(--red); border: none; border-radius: 10px; cursor: pointer; margin-top: 12px; }
+.merge-btn:active { transform: scale(0.98); opacity: 0.9; }
+.merge-btn:disabled { background: var(--border); cursor: not-allowed; }
+
+.result-card { background: #E8F5E9; border: 2px solid var(--green); border-radius: 12px; padding: 20px; text-align: center; }
+.result-msg { font-size: 15px; font-weight: 600; color: var(--text); }
+
+.sub-list { margin: 4px 0; }
+.sub-item { font-size: 12px; color: var(--text2); padding: 2px 0; }
+</style>
+</head>
+<body>
+
+<!-- ===== 一覧画面 ===== -->
+<div id="scrList" class="screen active">
+  <div class="header">
+    <button class="home-btn" onclick="navigateTo('master.html')">戻る</button>
+    <div class="header-title">重複顧客</div>
+    <button class="reload-btn" onclick="loadDuplicates()">&#x21BB;</button>
+  </div>
+  <div class="content" style="padding: 16px;">
+    <div style="font-size: 12px; color: var(--text3); margin-bottom: 12px;">同じ顧客コードで登録されている重複です。タップして比較できます。</div>
+    <div id="dupList"><div style="text-align:center;color:var(--text3);padding:20px;">読み込み中...</div></div>
+  </div>
+</div>
+
+<!-- ===== 比較画面 ===== -->
+<div id="scrCompare" class="screen">
+  <div class="header">
+    <button class="home-btn" onclick="showScr('scrList')">戻る</button>
+    <div class="header-title">顧客比較</div>
+    <div></div>
+  </div>
+  <div class="content" style="padding: 16px;">
+    <div id="compareBody"></div>
+    <div id="mergeSection" style="margin-top: 16px; display: none;">
+      <div style="font-size: 13px; font-weight: 600; color: var(--brown); margin-bottom: 8px;">残す顧客を選んでください</div>
+      <button class="cmp-select-btn" id="selectA" onclick="selectKeep('A')"></button>
+      <button class="cmp-select-btn" id="selectB" onclick="selectKeep('B')"></button>
+      <button class="merge-btn" id="mergeBtn" onclick="doMerge()" disabled>統合する</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 完了画面 ===== -->
+<div id="scrResult" class="screen">
+  <div class="header">
+    <button class="home-btn" onclick="navigateTo('master.html')">設定に戻る</button>
+    <div class="header-title">統合完了</div>
+    <div></div>
+  </div>
+  <div class="content" style="padding: 16px;">
+    <div class="result-card">
+      <div style="font-size: 48px; margin-bottom: 8px;">&#x2705;</div>
+      <div class="result-msg" id="resultMsg"></div>
+    </div>
+    <button class="btn-primary" style="width:100%;margin-top:16px;padding:14px;font-size:15px;" onclick="loadDuplicates()">次の重複を確認する</button>
+  </div>
+</div>
+
+<script>
+if (!requireLogin()) throw 'login required';
+
+var _groups = [];
+var _compareData = null;
+var _keepSide = null; // 'A' or 'B'
+
+// ========================================
+// 一覧
+// ========================================
+
+async function loadDuplicates() {
+  showScr('scrList');
+  document.getElementById('dupList').innerHTML = '<div style="text-align:center;color:var(--text3);padding:20px;">読み込み中...</div>';
+  var r = await callAPI('admin_duplicateCustomers', {});
+  if (handleAPIError(r)) return;
+
+  _groups = r.data.duplicates || [];
+
+  if (_groups.length === 0) {
+    document.getElementById('dupList').innerHTML = '<div style="text-align:center;color:var(--green);padding:40px;font-weight:600;">重複顧客はありません</div>';
+    return;
+  }
+
+  var html = '';
+  for (var i = 0; i < _groups.length; i++) {
+    var g = _groups[i];
+    var names = g.customers.map(function(c) { return c['氏名']; }).join(' / ');
+    html += '<div class="dup-group" onclick="openCompare(' + i + ')">';
+    html += '<div class="dup-code">顧客コード: ' + escapeHtml(g.code) + '</div>';
+    html += '<div class="dup-names">' + escapeHtml(names) + '</div>';
+    html += '<div class="dup-count">' + g.customers.length + '件の重複</div>';
+    html += '</div>';
+  }
+  document.getElementById('dupList').innerHTML = html;
+}
+
+// ========================================
+// 比較
+// ========================================
+
+async function openCompare(groupIdx) {
+  var g = _groups[groupIdx];
+  if (g.customers.length < 2) return;
+
+  // 最初の2件で比較（3件以上の場合は最初の2件）
+  var idA = g.customers[0]['顧客ID'];
+  var idB = g.customers[1]['顧客ID'];
+
+  document.getElementById('compareBody').innerHTML = '<div style="text-align:center;color:var(--text3);padding:20px;">比較データを取得中...</div>';
+  document.getElementById('mergeSection').style.display = 'none';
+  showScr('scrCompare');
+
+  var r = await callAPI('admin_duplicateCompare', { customerIdA: idA, customerIdB: idB });
+  if (handleAPIError(r)) { showScr('scrList'); return; }
+
+  _compareData = r.data;
+  _keepSide = null;
+  renderCompare();
+}
+
+function renderCompare() {
+  var a = _compareData.customerA;
+  var b = _compareData.customerB;
+
+  var fields = [
+    { key: '顧客コード', label: '顧客コード' },
+    { key: '氏名', label: '氏名' },
+    { key: 'フリガナ', label: 'フリガナ' },
+    { key: '電話', label: '電話' },
+    { key: '携帯', label: '携帯' },
+    { key: '郵便番号', label: '郵便番号' },
+    { key: '住所', label: '住所' },
+    { key: 'Eメール', label: 'Eメール' },
+    { key: '区分', label: '区分' },
+    { key: '営業担当', label: '営業担当' },
+    { key: '社内メモ', label: 'メモ' },
+    { key: '割引グループID', label: '割引グループ' },
+    { key: '登録日時', label: '登録日' },
+  ];
+
+  var html = '<table class="cmp-table">';
+  html += '<tr><th style="width:25%;">項目</th><th style="width:37.5%;">A</th><th style="width:37.5%;">B</th></tr>';
+
+  for (var i = 0; i < fields.length; i++) {
+    var f = fields[i];
+    var valA = formatVal(a[f.key], f.key);
+    var valB = formatVal(b[f.key], f.key);
+    var isDiff = valA !== valB;
+    var cls = isDiff ? 'cmp-diff' : 'cmp-same';
+    html += '<tr>';
+    html += '<td class="cmp-label">' + f.label + '</td>';
+    html += '<td class="' + cls + '">' + escapeHtml(valA || '-') + '</td>';
+    html += '<td class="' + cls + '">' + escapeHtml(valB || '-') + '</td>';
+    html += '</tr>';
+  }
+  html += '</table>';
+
+  // 車両
+  html += '<div class="cmp-section">車両</div>';
+  html += '<table class="cmp-table">';
+  html += '<tr><th>A (' + a.vehicles.length + '台)</th><th>B (' + b.vehicles.length + '台)</th></tr>';
+  html += '<tr><td>' + renderVehicles(a.vehicles) + '</td><td>' + renderVehicles(b.vehicles) + '</td></tr>';
+  html += '</table>';
+
+  // タイヤ
+  html += '<div class="cmp-section">タイヤセット</div>';
+  html += '<table class="cmp-table">';
+  html += '<tr><th>A (' + a.tires.length + 'セット)</th><th>B (' + b.tires.length + 'セット)</th></tr>';
+  html += '<tr><td>' + renderTires(a.tires) + '</td><td>' + renderTires(b.tires) + '</td></tr>';
+  html += '</table>';
+
+  // 契約
+  html += '<div class="cmp-section">契約</div>';
+  html += '<table class="cmp-table">';
+  html += '<tr><th>A (' + a.contracts.length + '件)</th><th>B (' + b.contracts.length + '件)</th></tr>';
+  html += '<tr><td>' + renderContracts(a.contracts) + '</td><td>' + renderContracts(b.contracts) + '</td></tr>';
+  html += '</table>';
+
+  document.getElementById('compareBody').innerHTML = html;
+
+  // 統合ボタン
+  document.getElementById('selectA').textContent = a['氏名'] + ' を残す';
+  document.getElementById('selectB').textContent = b['氏名'] + ' を残す';
+  document.getElementById('selectA').className = 'cmp-select-btn';
+  document.getElementById('selectB').className = 'cmp-select-btn';
+  document.getElementById('mergeBtn').disabled = true;
+  document.getElementById('mergeSection').style.display = '';
+}
+
+function formatVal(v, key) {
+  if (v === null || v === undefined) return '';
+  var s = String(v);
+  if (key === '登録日時' || key === '更新日時') return formatDate(s);
+  return s;
+}
+
+function renderVehicles(list) {
+  if (!list || list.length === 0) return '<span style="color:var(--text3);">なし</span>';
+  var html = '<div class="sub-list">';
+  for (var i = 0; i < list.length; i++) {
+    var v = list[i];
+    html += '<div class="sub-item">' + escapeHtml(v['車種名'] || '?') + ' ' + escapeHtml(v['下4桁'] || '') + '</div>';
+  }
+  html += '</div>';
+  return html;
+}
+
+function renderTires(list) {
+  if (!list || list.length === 0) return '<span style="color:var(--text3);">なし</span>';
+  var html = '<div class="sub-list">';
+  for (var i = 0; i < list.length; i++) {
+    var t = list[i];
+    html += '<div class="sub-item">' + escapeHtml(t['メーカー'] || '') + ' ' + escapeHtml(t['サイズ'] || '') + ' ' + escapeHtml(t['種別'] || '') + '</div>';
+  }
+  html += '</div>';
+  return html;
+}
+
+function renderContracts(list) {
+  if (!list || list.length === 0) return '<span style="color:var(--text3);">なし</span>';
+  var html = '<div class="sub-list">';
+  for (var i = 0; i < list.length; i++) {
+    var c = list[i];
+    html += '<div class="sub-item">' + escapeHtml(c['契約ID'] || '') + ' ' + escapeHtml(c['契約状態'] || '') + '</div>';
+  }
+  html += '</div>';
+  return html;
+}
+
+// ========================================
+// 統合
+// ========================================
+
+function selectKeep(side) {
+  _keepSide = side;
+  document.getElementById('selectA').className = 'cmp-select-btn' + (side === 'A' ? ' selected' : '');
+  document.getElementById('selectB').className = 'cmp-select-btn' + (side === 'B' ? ' selected' : '');
+  document.getElementById('mergeBtn').disabled = false;
+}
+
+async function doMerge() {
+  if (!_keepSide || !_compareData) return;
+
+  var target = _keepSide === 'A' ? _compareData.customerA : _compareData.customerB;
+  var source = _keepSide === 'A' ? _compareData.customerB : _compareData.customerA;
+
+  if (!confirmAction(
+    '本当に統合しますか？\n\n' +
+    '【残す】' + target['氏名'] + '\n' +
+    '【無効にする】' + source['氏名'] + '\n\n' +
+    source['氏名'] + 'の車両・タイヤ・契約はすべて' + target['氏名'] + 'に移動します。\n' +
+    'この操作は取り消せません。'
+  )) return;
+
+  var btn = document.getElementById('mergeBtn');
+  startLoading(btn);
+  var r = await callAPI('admin_mergeCustomer', {
+    sourceCustomerId: source['顧客ID'],
+    targetCustomerId: target['顧客ID'],
+  });
+  stopLoading(btn);
+  if (handleAPIError(r)) return;
+
+  document.getElementById('resultMsg').textContent = r.data.message;
+  showScr('scrResult');
+}
+
+// --- 起動 ---
+loadDuplicates();
+</script>
+</body>
+</html>
