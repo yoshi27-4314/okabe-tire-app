@@ -79,11 +79,11 @@
 
 <script>
 if (!requireLogin()) {}
-// 重複顧客ボタン: can_admin または 部門=受付
+// 重複顧客ボタン: can_admin または 役職にフロントを含む
 try {
   var perms = JSON.parse(localStorage.getItem('permissions') || '{}');
-  var dept = localStorage.getItem('department') || '';
-  if (perms.can_admin || dept === '受付') {
+  var role = localStorage.getItem('role') || '';
+  if (perms.can_admin || role.indexOf('フロント') >= 0) {
     document.getElementById('dupMenuItem').style.display = '';
   }
 } catch(e) {}
