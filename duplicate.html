@@ -169,8 +169,12 @@ function renderCompare() {
     { key: '登録日時', label: '登録日' },
   ];
 
-  var html = '<table class="cmp-table">';
-  html += '<tr><th style="width:25%;">項目</th><th style="width:37.5%;">A</th><th style="width:37.5%;">B</th></tr>';
+  var html = '<div style="display:flex;gap:8px;margin-bottom:12px;">';
+  html += '<div style="flex:1;text-align:center;font-size:20px;font-weight:800;color:var(--blue);background:#E3F2FD;padding:10px;border-radius:10px;">A<div style="font-size:12px;font-weight:400;margin-top:2px;">' + escapeHtml(a['氏名']) + '</div></div>';
+  html += '<div style="flex:1;text-align:center;font-size:20px;font-weight:800;color:var(--orange);background:#FFF3E0;padding:10px;border-radius:10px;">B<div style="font-size:12px;font-weight:400;margin-top:2px;">' + escapeHtml(b['氏名']) + '</div></div>';
+  html += '</div>';
+  html += '<table class="cmp-table">';
+  html += '<tr><th style="width:25%;">項目</th><th style="width:37.5%;color:var(--blue);font-size:14px;">A</th><th style="width:37.5%;color:var(--orange);font-size:14px;">B</th></tr>';
 
   for (var i = 0; i < fields.length; i++) {
     var f = fields[i];
@@ -189,29 +193,29 @@ function renderCompare() {
   // 車両
   html += '<div class="cmp-section">車両</div>';
   html += '<table class="cmp-table">';
-  html += '<tr><th>A (' + a.vehicles.length + '台)</th><th>B (' + b.vehicles.length + '台)</th></tr>';
+  html += '<tr><th style="color:var(--blue);font-size:14px;">A (' + a.vehicles.length + '台)</th><th style="color:var(--orange);font-size:14px;">B (' + b.vehicles.length + '台)</th></tr>';
   html += '<tr><td>' + renderVehicles(a.vehicles) + '</td><td>' + renderVehicles(b.vehicles) + '</td></tr>';
   html += '</table>';
 
   // タイヤ
   html += '<div class="cmp-section">タイヤセット</div>';
   html += '<table class="cmp-table">';
-  html += '<tr><th>A (' + a.tires.length + 'セット)</th><th>B (' + b.tires.length + 'セット)</th></tr>';
+  html += '<tr><th style="color:var(--blue);font-size:14px;">A (' + a.tires.length + 'セット)</th><th style="color:var(--orange);font-size:14px;">B (' + b.tires.length + 'セット)</th></tr>';
   html += '<tr><td>' + renderTires(a.tires) + '</td><td>' + renderTires(b.tires) + '</td></tr>';
   html += '</table>';
 
   // 契約
   html += '<div class="cmp-section">契約</div>';
   html += '<table class="cmp-table">';
-  html += '<tr><th>A (' + a.contracts.length + '件)</th><th>B (' + b.contracts.length + '件)</th></tr>';
+  html += '<tr><th style="color:var(--blue);font-size:14px;">A (' + a.contracts.length + '件)</th><th style="color:var(--orange);font-size:14px;">B (' + b.contracts.length + '件)</th></tr>';
   html += '<tr><td>' + renderContracts(a.contracts) + '</td><td>' + renderContracts(b.contracts) + '</td></tr>';
   html += '</table>';
 
   document.getElementById('compareBody').innerHTML = html;
 
   // 統合ボタン
-  document.getElementById('selectA').textContent = a['氏名'] + ' を残す';
-  document.getElementById('selectB').textContent = b['氏名'] + ' を残す';
+  document.getElementById('selectA').innerHTML = '<span style="font-size:18px;font-weight:800;color:var(--blue);">A</span> を残す（' + escapeHtml(a['氏名']) + '）';
+  document.getElementById('selectB').innerHTML = '<span style="font-size:18px;font-weight:800;color:var(--orange);">B</span> を残す（' + escapeHtml(b['氏名']) + '）';
   document.getElementById('selectA').className = 'cmp-select-btn';
   document.getElementById('selectB').className = 'cmp-select-btn';
   document.getElementById('mergeBtn').disabled = true;
